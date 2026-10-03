@@ -289,6 +289,12 @@ func printEnvironmentJSON(value any) error {
 }
 
 func readEnvironmentPolicy(path string) (types.Override, error) {
+	return readPolicyJSON(path, "environment policy")
+}
+
+// readPolicyJSON reads one complete policy from a regular file, or from
+// standard input when path is -. name describes the policy in errors.
+func readPolicyJSON(path, name string) (types.Override, error) {
 	var reader io.Reader
 	var file *os.File
 	if path == "-" {
@@ -305,7 +311,7 @@ func readEnvironmentPolicy(path string) (types.Override, error) {
 			return types.Override{}, err
 		}
 		if !info.Mode().IsRegular() {
-			return types.Override{}, errors.New("environment policy must be a regular file")
+			return types.Override{}, fmt.Errorf("%s must be a regular file", name)
 		}
 		reader = file
 	}
@@ -314,7 +320,7 @@ func readEnvironmentPolicy(path string) (types.Override, error) {
 		return types.Override{}, err
 	}
 	if len(data) > environmentPolicySizeLimit {
-		return types.Override{}, fmt.Errorf("environment policy exceeds %d bytes", environmentPolicySizeLimit)
+		return types.Override{}, fmt.Errorf("%s exceeds %d bytes", name, environmentPolicySizeLimit)
 	}
 	decoder := json.NewDecoder(bytes.NewReader(data))
 	decoder.DisallowUnknownFields()
@@ -323,7 +329,7 @@ func readEnvironmentPolicy(path string) (types.Override, error) {
 		return types.Override{}, err
 	}
 	if err := decoder.Decode(&struct{}{}); err != io.EOF {
-		return types.Override{}, errors.New("environment policy contains multiple JSON values")
+		return types.Override{}, fmt.Errorf("%s contains multiple JSON values", name)
 	}
 	return policy, nil
 }

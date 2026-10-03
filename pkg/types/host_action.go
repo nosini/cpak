@@ -20,9 +20,10 @@ const (
 	HostActionContainersManageOwned = "manage-owned"
 	HostActionContainersExecOwned   = "exec-owned"
 
-	HostActionCpakRead   = "read"
-	HostActionCpakManage = "manage"
-	HostActionCpakExec   = "exec"
+	HostActionCpakRead        = "read"
+	HostActionCpakManage      = "manage"
+	HostActionCpakExec        = "exec"
+	HostActionCpakPermissions = "permissions"
 )
 
 type HostActionGrant struct {
@@ -121,7 +122,7 @@ func validHostActionCapability(provider, capability string) bool {
 		return validContainerCapability(capability)
 	case HostActionProviderCpak:
 		switch capability {
-		case HostActionCpakRead, HostActionCpakManage, HostActionCpakExec:
+		case HostActionCpakRead, HostActionCpakManage, HostActionCpakExec, HostActionCpakPermissions:
 			return true
 		}
 	}

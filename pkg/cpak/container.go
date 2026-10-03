@@ -2151,7 +2151,7 @@ func systemBrokerPolicyDirectory() (string, error) {
 	return directory, nil
 }
 
-func (c *Cpak) registerSystemBrokerPolicy(tokenPath, desktopRuntime, owner, filePickerApplication, filePickerOrigin, dataID string, override types.Override, statePath, grantSocketPath string) (string, error) {
+func (c *Cpak) registerSystemBrokerPolicy(tokenPath, desktopRuntime, owner, filePickerApplication, origin, dataID string, override types.Override, statePath, grantSocketPath string) (string, error) {
 	token, err := os.ReadFile(tokenPath)
 	if err != nil {
 		return "", fmt.Errorf("read system broker token: %w", err)
@@ -2198,6 +2198,7 @@ func (c *Cpak) registerSystemBrokerPolicy(tokenPath, desktopRuntime, owner, file
 		ContainerCapabilities: capabilities,
 		ContainerPaths:        paths,
 		CpakCapabilities:      cpakCapabilities,
+		CpakOrigin:            origin,
 		FilePicker: systembroker.FilePickerPolicy{
 			OpenFile:         override.FilePicker.OpenFile,
 			OpenFolder:       override.FilePicker.OpenFolder,
@@ -2207,7 +2208,7 @@ func (c *Cpak) registerSystemBrokerPolicy(tokenPath, desktopRuntime, owner, file
 		},
 		FilePickerPaths:       filePickerPaths,
 		FilePickerApplication: filePickerApplication,
-		FilePickerOrigin:      filePickerOrigin,
+		FilePickerOrigin:      origin,
 		FileGrantSocketPath:   grantSocketPath,
 		FileGrantStorePath:    filepath.Join(c.Options.StorePath, "grants"),
 	}

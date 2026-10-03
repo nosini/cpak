@@ -65,3 +65,16 @@ func TestPermissionSummaryDisclosesNestedMountTradeoff(t *testing.T) {
 		t.Fatalf("nested sandbox permission summary: %+v", permissions[0])
 	}
 }
+
+func TestPermissionSummaryDisclosesPermissionManagement(t *testing.T) {
+	permissions := SummarizePermissions(types.Override{HostActions: []types.HostActionGrant{{
+		Provider:     types.HostActionProviderCpak,
+		Capabilities: []string{types.HostActionCpakPermissions},
+	}}})
+	if len(permissions) != 2 {
+		t.Fatalf("permission management permissions: %+v", permissions)
+	}
+	if permissions[1].Name != "Other applications" || permissions[1].Detail != "can change the permissions of other cpak applications, including granting host access" {
+		t.Fatalf("permission management summary: %+v", permissions[1])
+	}
+}

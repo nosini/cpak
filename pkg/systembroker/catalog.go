@@ -44,6 +44,7 @@ type Policy struct {
 	ContainerCapabilities map[string]bool       `json:"container_capabilities,omitempty"`
 	ContainerPaths        []ContainerPathGrant  `json:"container_paths,omitempty"`
 	CpakCapabilities      map[string]bool       `json:"cpak_capabilities,omitempty"`
+	CpakOrigin            string                `json:"cpak_origin,omitempty"`
 	FilePicker            FilePickerPolicy      `json:"file_picker,omitempty"`
 	FilePickerPaths       []FilePickerPathGrant `json:"file_picker_paths,omitempty"`
 	FilePickerApplication string                `json:"file_picker_application,omitempty"`
@@ -195,6 +196,7 @@ func resolveCatalogPolicy(socketPath, directory string, desktopEnvironment []str
 		ContainerCapabilities: policy.ContainerCapabilities,
 		ContainerPaths:        policy.ContainerPaths,
 		CpakCapabilities:      policy.CpakCapabilities,
+		CpakOrigin:            policy.CpakOrigin,
 		FilePicker:            policy.FilePicker,
 		FilePickerPaths:       policy.FilePickerPaths,
 		FilePickerApplication: policy.FilePickerApplication,

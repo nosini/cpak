@@ -627,6 +627,22 @@ opens a command in a selected environment, with or without a terminal. Other
 cpak commands and malformed argument shapes are rejected before the host binary
 starts.
 
+A permission manager can request the `permissions` capability of the same
+provider. It reads the manifest policy and user override of every installed
+application, replaces an override with a complete policy, and removes an
+override:
+
+```sh
+cpak permissions list --json
+cpak permissions set --origin github.com/example/app --package-version main --policy - --json
+cpak permissions reset --origin github.com/example/app --package-version main --json
+```
+
+The capability is disclosed at install time because a changed policy can grant
+another application host access. The broker refuses `set` and `reset` for the
+requesting application's own origin, so a permission manager cannot widen its
+own sandbox. `read`, `manage` and `exec` do not include this capability.
+
 Resource limits use delegated cgroup v2 controllers when available. Hosts
 without a compatible cgroup manager can run applications without limits; a
 requested limit fails with a direct diagnostic instead of being ignored.

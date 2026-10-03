@@ -65,6 +65,7 @@ type Options struct {
 	ContainerCapabilities map[string]bool
 	ContainerPaths        []ContainerPathGrant
 	CpakCapabilities      map[string]bool
+	CpakOrigin            string
 	FilePicker            FilePickerPolicy
 	FilePickerPaths       []FilePickerPathGrant
 	FilePickerApplication string
@@ -133,9 +134,14 @@ func (o Options) validate() error {
 		}
 	}
 	for capability := range o.CpakCapabilities {
-		if capability != "read" && capability != "manage" && capability != "exec" {
+		if capability != "read" && capability != "manage" && capability != "exec" && capability != "permissions" {
 			return fmt.Errorf("unsupported cpak capability: %s", capability)
 		}
+	}
+	// The permissions capability is refused for the caller's own origin, which
+	// the broker can only do when it knows which origin is asking.
+	if o.CpakCapabilities["permissions"] && o.CpakOrigin == "" {
+		return errors.New("system broker cpak origin is required")
 	}
 	for _, path := range o.ContainerPaths {
 		if !filepath.IsAbs(path.Path) || filepath.Clean(path.Path) != path.Path {
@@ -361,7 +367,7 @@ func execute(ctx context.Context, request Request, options Options, input io.Rea
 		if options.Cpak != nil {
 			return options.Cpak(ctx, options.CpakCapabilities, cpakRequest, input, writer.stdout(), writer.stderr())
 		}
-		return executeCpak(ctx, options.CpakCapabilities, cpakRequest, input, writer.stdout(), writer.stderr())
+		return executeCpak(ctx, options.CpakCapabilities, options.CpakOrigin, cpakRequest, input, writer.stdout(), writer.stderr())
 	}
 	return 0, errors.New("unsupported system broker operation")
 }

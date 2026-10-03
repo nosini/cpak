@@ -54,6 +54,7 @@ type CLI struct {
 	VerifySignature    cmd.VerifySignatureCmd    `cmd:"verify-signature" help:"Check a publisher signature against a package state"`
 	Alias              cmd.AliasCmd              `cmd:"alias" help:"Manage aliases for installed applications"`
 	Override           cmd.OverrideCmd           `cmd:"override" help:"Manage application overrides"`
+	Permissions        cmd.PermissionsCmd        `cmd:"permissions" help:"Read and replace application permission policies"`
 	Addon              cmd.AddonCmd              `cmd:"addon" help:"Manage application addons"`
 	Extract            cmd.ExtractCmd            `cmd:"extract" help:"Extract a package to a local directory"`
 	Init               cmd.InitCmd               `cmd:"init" help:"Initialize a new cpak package in the current directory"`

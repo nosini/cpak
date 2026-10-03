@@ -141,6 +141,8 @@ func SummarizePermissions(override types.Override) []Permission {
 			Detail: truncatePermission(action.Provider+": "+strings.Join(action.Capabilities, ", "), 160),
 		})
 	}
+	add(types.HostActionCapabilities(override.HostActions, types.HostActionProviderCpak)[types.HostActionCpakPermissions],
+		"Other applications", "can change the permissions of other cpak applications, including granting host access")
 	return permissions
 }
 

@@ -6,6 +6,7 @@ package cpak
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -428,6 +429,25 @@ func SaveOverride(override types.Override, name, version string) (err error) {
 	encoder := json.NewEncoder(file)
 	encoder.SetIndent("", "  ")
 	return encoder.Encode(override)
+}
+
+// RemoveOverride deletes the user override of one installed version, so that
+// the application runs under its manifest policy again. A version without an
+// override is left as it is.
+func RemoveOverride(origin, version string) error {
+	homeDir, err := os.UserHomeDir()
+	if err != nil {
+		return err
+	}
+	cpakLocalDir, err := getCpakLocalName(origin)
+	if err != nil {
+		return err
+	}
+	path := filepath.Join(homeDir, ".config/cpak/overrides", cpakLocalDir, version, "cpak.json")
+	if err = os.Remove(path); err != nil && !errors.Is(err, os.ErrNotExist) {
+		return err
+	}
+	return nil
 }
 
 // Delete deletes the override from the user's home directory.

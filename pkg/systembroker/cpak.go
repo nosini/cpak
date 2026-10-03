@@ -23,8 +23,8 @@ const maxCpakArgumentsSize = 64 << 10
 const TerminalRowsEnvironment = "CPAK_TERMINAL_ROWS"
 const TerminalColumnsEnvironment = "CPAK_TERMINAL_COLUMNS"
 
-func executeCpak(ctx context.Context, capabilities map[string]bool, request CpakRequest, stdin io.Reader, stdout, stderr io.Writer) (int, error) {
-	arguments, err := validateCpakRequest(capabilities, request)
+func executeCpak(ctx context.Context, capabilities map[string]bool, caller string, request CpakRequest, stdin io.Reader, stdout, stderr io.Writer) (int, error) {
+	arguments, err := validateCpakRequest(capabilities, caller, request)
 	if err != nil {
 		return 0, err
 	}
@@ -56,7 +56,9 @@ func executeCpak(ctx context.Context, capabilities map[string]bool, request Cpak
 	return 0, nil
 }
 
-func validateCpakRequest(capabilities map[string]bool, request CpakRequest) ([]string, error) {
+// validateCpakRequest admits one of the closed argument shapes below. caller is
+// the origin of the requesting application.
+func validateCpakRequest(capabilities map[string]bool, caller string, request CpakRequest) ([]string, error) {
 	if (request.Rows == 0) != (request.Columns == 0) || (!request.Interactive && request.Rows != 0) {
 		return nil, errors.New("invalid cpak terminal size")
 	}
@@ -98,6 +100,12 @@ func validateCpakRequest(capabilities map[string]bool, request CpakRequest) ([]s
 	case "environment":
 		var err error
 		capability, err = validateCpakEnvironmentArguments(arguments, request.Interactive)
+		if err != nil {
+			return nil, err
+		}
+	case "permissions":
+		var err error
+		capability, err = validateCpakPermissionsArguments(arguments, request.Interactive, caller)
 		if err != nil {
 			return nil, err
 		}
@@ -178,6 +186,38 @@ func validateCpakEnvironmentArguments(arguments []string, interactive bool) (str
 	default:
 		return "", errors.New("unsupported cpak environment request")
 	}
+}
+
+// validateCpakPermissionsArguments admits the permission manager operations.
+//
+// Changing another application's policy is as strong as the widest policy it
+// could be given, which is why this is a capability of its own. The one thing
+// the broker can still refuse is a change to the caller's own policy: without
+// that, a permission manager could widen its own sandbox with one request.
+func validateCpakPermissionsArguments(arguments []string, interactive bool, caller string) (string, error) {
+	if interactive {
+		return "", errors.New("cpak permission requests are not interactive")
+	}
+	switch arguments[1] {
+	case "list":
+		if !equalArguments(arguments[2:], "--json") {
+			return "", errors.New("invalid cpak permissions request")
+		}
+	case "set":
+		if len(arguments) != 9 || arguments[2] != "--origin" || !validCpakValue(arguments[3], 512) || arguments[4] != "--package-version" || !validCpakValue(arguments[5], 160) || arguments[6] != "--policy" || arguments[7] != "-" || arguments[8] != "--json" {
+			return "", errors.New("invalid cpak permissions request")
+		}
+	case "reset":
+		if len(arguments) != 7 || arguments[2] != "--origin" || !validCpakValue(arguments[3], 512) || arguments[4] != "--package-version" || !validCpakValue(arguments[5], 160) || arguments[6] != "--json" {
+			return "", errors.New("invalid cpak permissions request")
+		}
+	default:
+		return "", errors.New("unsupported cpak permissions request")
+	}
+	if arguments[1] != "list" && (caller == "" || strings.EqualFold(arguments[3], caller)) {
+		return "", errors.New("an application cannot change its own permissions")
+	}
+	return types.HostActionCpakPermissions, nil
 }
 
 func validCpakValue(value string, limit int) bool {

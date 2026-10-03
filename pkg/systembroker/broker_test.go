@@ -523,6 +523,18 @@ func TestOptionsRejectUnknownContainerCapability(t *testing.T) {
 	}
 }
 
+func TestOptionsRequireTheOriginOfAPermissionManager(t *testing.T) {
+	options := testOptions(t)
+	options.CpakCapabilities = map[string]bool{types.HostActionCpakPermissions: true}
+	if err := options.validate(); err == nil {
+		t.Fatal("permissions capability without a caller origin was accepted")
+	}
+	options.CpakOrigin = "github.com/example/pakseal"
+	if err := options.validate(); err != nil {
+		t.Fatal(err)
+	}
+}
+
 func TestOptionsRejectDesktopEnvironmentOutsideAllowlist(t *testing.T) {
 	options := testOptions(t)
 	options.DesktopEnvironment = []string{"LD_PRELOAD=/tmp/injected.so"}

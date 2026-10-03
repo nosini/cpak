@@ -342,6 +342,12 @@ func saveOverrideAndEnrol(cpk cpak.Cpak, over types.Override, origin string, app
 	if err := cpak.SaveOverride(over, origin, app.Version); err != nil {
 		return err
 	}
+	return enrolOverrideChange(cpk, origin, app, releaseStore)
+}
+
+// enrolOverrideChange re-enrols an application whose override was just
+// written or removed.
+func enrolOverrideChange(cpk cpak.Cpak, origin string, app types.Application, releaseStore func()) error {
 	releaseStore()
 
 	// The override is on disk by now, so an enrolment that did not happen is
@@ -355,9 +361,9 @@ func saveOverrideAndEnrol(cpk cpak.Cpak, over types.Override, origin string, app
 		return nil
 	}
 	if enrolment.Advice != "" {
-		return fmt.Errorf("the override was saved and %s could not be re-enrolled (%s): %w. %s",
+		return fmt.Errorf("the override was changed and %s could not be re-enrolled (%s): %w. %s",
 			origin, enrolment.Outcome, enrolment.Reason, enrolment.Advice)
 	}
-	return fmt.Errorf("the override was saved and %s could not be re-enrolled (%s): %w",
+	return fmt.Errorf("the override was changed and %s could not be re-enrolled (%s): %w",
 		origin, enrolment.Outcome, enrolment.Reason)
 }

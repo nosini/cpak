@@ -108,7 +108,7 @@ func TestCpakHostActionsAreLimitedByCapability(t *testing.T) {
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
-			_, err := validateCpakRequest(test.capabilities, test.request)
+			_, err := validateCpakRequest(test.capabilities, "", test.request)
 			if test.allowed && err != nil {
 				t.Fatal(err)
 			}
@@ -123,7 +123,91 @@ func TestCpakSignalRequiresAPositivePID(t *testing.T) {
 	request := CpakRequest{Arguments: []string{
 		"environment", "signal", "--environment", "env-id", "--pid", "0", "--signal", "TERM",
 	}}
-	if _, err := validateCpakRequest(map[string]bool{types.HostActionCpakManage: true}, request); err == nil {
+	if _, err := validateCpakRequest(map[string]bool{types.HostActionCpakManage: true}, "", request); err == nil {
 		t.Fatal("a non-positive process ID was accepted")
+	}
+}
+
+func TestCpakPermissionsRequireTheirOwnCapability(t *testing.T) {
+	const caller = "github.com/example/pakseal"
+	permissions := map[string]bool{types.HostActionCpakPermissions: true}
+	everythingElse := map[string]bool{types.HostActionCpakRead: true, types.HostActionCpakManage: true, types.HostActionCpakExec: true}
+	tests := []struct {
+		name         string
+		capabilities map[string]bool
+		request      CpakRequest
+		allowed      bool
+	}{
+		{
+			name:         "list",
+			capabilities: permissions,
+			request:      CpakRequest{Arguments: []string{"permissions", "list", "--json"}},
+			allowed:      true,
+		},
+		{
+			name:         "set another application",
+			capabilities: permissions,
+			request:      CpakRequest{Arguments: []string{"permissions", "set", "--origin", "github.com/example/app", "--package-version", "main", "--policy", "-", "--json"}},
+			allowed:      true,
+		},
+		{
+			name:         "reset another application",
+			capabilities: permissions,
+			request:      CpakRequest{Arguments: []string{"permissions", "reset", "--origin", "github.com/example/app", "--package-version", "main", "--json"}},
+			allowed:      true,
+		},
+		{
+			name:         "read manage and exec do not imply permissions",
+			capabilities: everythingElse,
+			request:      CpakRequest{Arguments: []string{"permissions", "list", "--json"}},
+		},
+		{
+			name:         "set the caller",
+			capabilities: permissions,
+			request:      CpakRequest{Arguments: []string{"permissions", "set", "--origin", caller, "--package-version", "main", "--policy", "-", "--json"}},
+		},
+		{
+			name:         "reset the caller in another case",
+			capabilities: permissions,
+			request:      CpakRequest{Arguments: []string{"permissions", "reset", "--origin", "GitHub.com/Example/Pakseal", "--package-version", "main", "--json"}},
+		},
+		{
+			name:         "policy from a host file",
+			capabilities: permissions,
+			request:      CpakRequest{Arguments: []string{"permissions", "set", "--origin", "github.com/example/app", "--package-version", "main", "--policy", "/etc/passwd", "--json"}},
+		},
+		{
+			name:         "flag injection",
+			capabilities: permissions,
+			request:      CpakRequest{Arguments: []string{"permissions", "reset", "--origin", "--json", "--package-version", "main", "--json"}},
+		},
+		{
+			name:         "interactive",
+			capabilities: permissions,
+			request:      CpakRequest{Arguments: []string{"permissions", "list", "--json"}, Interactive: true},
+		},
+		{
+			name:         "unknown operation",
+			capabilities: permissions,
+			request:      CpakRequest{Arguments: []string{"permissions", "edit", "--origin", "github.com/example/app"}},
+		},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			_, err := validateCpakRequest(test.capabilities, caller, test.request)
+			if test.allowed && err != nil {
+				t.Fatal(err)
+			}
+			if !test.allowed && err == nil {
+				t.Fatal("cpak permissions request was accepted")
+			}
+		})
+	}
+}
+
+func TestCpakPermissionChangesRequireAKnownCaller(t *testing.T) {
+	request := CpakRequest{Arguments: []string{"permissions", "reset", "--origin", "github.com/example/app", "--package-version", "main", "--json"}}
+	if _, err := validateCpakRequest(map[string]bool{types.HostActionCpakPermissions: true}, "", request); err == nil {
+		t.Fatal("a permission change without a caller origin was accepted")
 	}
 }
